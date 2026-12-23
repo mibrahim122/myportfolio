@@ -244,6 +244,33 @@ const testimonials = [
   },
 ];
 
+// Skills grouped for the Skills section (taken from the stacks used across the projects above).
+const skillGroups = [
+  {
+    category: "Frontend",
+    skills: ["React", "React Native", "JavaScript", "Tailwind CSS", "Framer Motion", "Three.js"],
+  },
+  {
+    category: "Backend",
+    skills: ["Node.js", "Express.js", "RESTful APIs", "JWT Auth", "RBAC", "OTP / SMTP"],
+  },
+  {
+    category: "Database",
+    skills: ["MongoDB", "PostgreSQL", "Neon DB"],
+  },
+  {
+    category: "Tools",
+    skills: ["Git & GitHub", "Python", "Expo Go", "Vite", "GSAP"],
+  },
+];
+
+const githubProfileUrl = "https://github.com/mibrahim122";
+
+// Optional: add your public email address (e.g. "you@example.com") to show an Email link
+// in the Contact section and footer. Left empty, the Email link is hidden.
+const contactEmail = "";
+
+// Social links. Entries without a `url` are hidden in the UI until a URL is added.
 const socialImgs = [
   {
     name: "insta",
@@ -265,7 +292,7 @@ const socialImgs = [
   {
     name: "github",
     imgPath: "./images/github.png",
-    url: "https://github.com/mibrahim122",
+    url: githubProfileUrl,
   },
 ];
 
@@ -281,5 +308,8 @@ export {
   techStackIcons,
   techStackImgs,
   navLinks,
+  skillGroups,
+  githubProfileUrl,
+  contactEmail,
 };
 

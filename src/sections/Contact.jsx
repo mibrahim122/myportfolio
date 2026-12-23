@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
-import emailjs from "@emailjs/browser";   
+import emailjs from "@emailjs/browser";
 import TitleHeader from "../components/TitleHeader";
 import ContactExperience from "../components/models/contact/ContactExperience";
+import SocialLinks from "../components/SocialLinks";
+import { RefreshCw, Send } from "lucide-react";
+import { useTheme } from "../theme/themeStore";
 
 const generateCaptcha = () => {
   const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -13,6 +16,7 @@ const generateCaptcha = () => {
 };
 
 const Contact = () => {
+  const { resolved } = useTheme();
   const formRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [captchaCode, setCaptchaCode] = useState(generateCaptcha());
@@ -67,22 +71,28 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="flex-center section-padding">
-      <div className="w-full h-full md:px-10 px-5">
+    <section id="contact" className="section">
+      <div className="container-page">
         <TitleHeader
           title="Get in Touch – Let’s Connect"
           sub="💬 Have questions or ideas? Let’s talk! 🚀"
+          description="Have a project in mind or an opportunity to discuss? Send a message and I’ll get back to you."
         />
-        <div className="grid-12-cols mt-16">
-          <div className="xl:col-span-5 relative z-10">
-            <div className="flex flex-col justify-center items-center card-border rounded-xl p-5 md:p-10">
+
+        <div className="mt-8 flex justify-center" data-reveal>
+          <SocialLinks />
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5" data-reveal>
+            <div className="surface-card p-6 md:p-8">
               <form
                 ref={formRef}
                 onSubmit={handleSubmit}
-                className="w-full flex flex-col gap-7"
+                className="flex w-full flex-col gap-5"
               >
                 <div>
-                  <label htmlFor="name">Your name</label>
+                  <label htmlFor="name" className="field-label">Your name</label>
                   <input
                     type="text"
                     id="name"
@@ -90,12 +100,14 @@ const Contact = () => {
                     value={form.name}
                     onChange={handleChange}
                     placeholder="What’s your good name?"
+                    autoComplete="name"
+                    className="field-input"
                     required
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="email">Your Email</label>
+                  <label htmlFor="email" className="field-label">Your Email</label>
                   <input
                     type="email"
                     id="email"
@@ -103,12 +115,14 @@ const Contact = () => {
                     value={form.email}
                     onChange={handleChange}
                     placeholder="What’s your email address?"
+                    autoComplete="email"
+                    className="field-input"
                     required
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="message">Your Message</label>
+                  <label htmlFor="message" className="field-label">Your Message</label>
                   <textarea
                     id="message"
                     name="message"
@@ -116,24 +130,28 @@ const Contact = () => {
                     onChange={handleChange}
                     placeholder="How can I help you?"
                     rows="5"
+                    className="field-input resize-y"
                     required
                   />
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="captcha" style={{ color: "var(--text-color)" }}>Security Check</label>
-                  <div className="flex flex-col sm:flex-row gap-3 items-stretch">
-                    <div className="flex gap-3 items-stretch w-full sm:w-auto">
-                      <div className="flex items-center justify-center line-through tracking-widest font-bold py-2 px-4 rounded select-none border" style={{ color: "var(--text-color)", border: "1px solid var(--card-border-color)", backgroundColor: "var(--form-input-bg)" }}>
+                <div>
+                  <label htmlFor="captcha" className="field-label">Security Check</label>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+                    <div className="flex items-stretch gap-2">
+                      <div
+                        className="flex select-none items-center justify-center rounded-[0.625rem] border border-line-strong bg-surface-2 px-4 py-2 font-mono font-bold tracking-[0.2em] text-heading line-through"
+                      >
                         {captchaCode}
                       </div>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => setCaptchaCode(generateCaptcha())}
-                        className="text-sm px-4 py-2 rounded transition-colors border"
-                        style={{ color: "var(--text-color)", border: "1px solid var(--card-border-color)", backgroundColor: "var(--form-input-bg)" }}
+                        className="icon-btn h-auto w-11 shrink-0"
+                        aria-label="Generate a new captcha code"
+                        title="Refresh code"
                       >
-                        Refresh
+                        <RefreshCw className="size-4" aria-hidden="true" />
                       </button>
                     </div>
                     <input
@@ -142,31 +160,24 @@ const Contact = () => {
                       value={userCaptcha}
                       onChange={(e) => setUserCaptcha(e.target.value)}
                       placeholder="Enter code"
+                      autoComplete="off"
+                      className="field-input sm:flex-1"
                       required
-                      className="w-full sm:flex-1 h-full py-2"
-                      style={{ border: "1px solid var(--card-border-color)", backgroundColor: "var(--form-input-bg)", color: "var(--text-color)" }}
                     />
                   </div>
                 </div>
 
-                <button type="submit" disabled={loading} className="w-full mt-4">
-                  {/* Yahan sirf bg-gradient, text-white aur rounded-lg ka izafa kiya gaya hai colors ke liye */}
-                  <div className="cta-button group w-full flex justify-center items-center bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white rounded-lg">
-                    <div className="bg-circle" />
-                    <p className="text">
-                      {loading ? "Sending..." : "Send Message"}
-                    </p>
-                    <div className="arrow-wrapper">
-                      <img src="./images/arrow-down.svg" alt="arrow" />
-                    </div>
-                  </div>
+                <button type="submit" disabled={loading} className="btn btn-primary btn-lg mt-2 w-full">
+                  {loading ? "Sending..." : "Send Message"}
+                  {!loading && <Send className="size-4" aria-hidden="true" />}
                 </button>
               </form>
             </div>
           </div>
-          <div className="xl:col-span-7 min-h-96">
-            <div className="bg-[#cd7c2e] w-full h-full hover:cursor-grab rounded-3xl overflow-hidden">
-              <ContactExperience />
+
+          <div className="min-h-80 lg:col-span-7 lg:min-h-0" data-reveal data-reveal-delay="100">
+            <div className="relative h-full min-h-80 w-full overflow-hidden rounded-2xl border border-line bg-surface-2 hover:cursor-grab active:cursor-grabbing">
+              <ContactExperience theme={resolved} />
             </div>
           </div>
         </div>

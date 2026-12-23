@@ -3,18 +3,26 @@ import { Canvas } from "@react-three/fiber";
 
 import Computer from "./Computer";
 
-const ContactExperience = () => {
+// Scene palette per theme so the 3D desk blends with the Slate + Blue design.
+const PALETTE = {
+  light: { floor: "#cbd5e1", ambient: 0.9, key: "#ffffff" },
+  dark: { floor: "#1e293b", ambient: 0.55, key: "#e0e7ff" },
+};
+
+const ContactExperience = ({ theme = "light" }) => {
+  const colors = PALETTE[theme] ?? PALETTE.light;
+
   return (
     <Canvas shadows camera={{ position: [0, 3, 7], fov: 45 }}>
-      <ambientLight intensity={0.5} color="#fff4e6" />
+      <ambientLight intensity={colors.ambient} color="#ffffff" />
 
-      <directionalLight position={[5, 5, 3]} intensity={2.5} color="#ffd9b3" />
+      <directionalLight position={[5, 5, 3]} intensity={2.5} color={colors.key} />
 
       <directionalLight
         position={[5, 9, 1]}
         castShadow
         intensity={2.5}
-        color="#ffd9b3"
+        color={colors.key}
       />
 
       <OrbitControls
@@ -30,7 +38,7 @@ const ContactExperience = () => {
           rotation={[-Math.PI / 2, 0, 0]}
         >
           <planeGeometry args={[30, 30]} />
-          <meshStandardMaterial color="#a46b2d" />
+          <meshStandardMaterial color={colors.floor} />
         </mesh>
       </group>
 

@@ -2,21 +2,26 @@ import { Environment, Float, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useEffect } from "react";
 import * as THREE from "three";
+import { useTheme } from "../../../theme/themeStore";
 
 const TechIconCardExperience = ({ model }) => {
   const scene = useGLTF(model.modelPath);
 
+  const { resolved: theme } = useTheme();
+
   useEffect(() => {
     if (model.name === "Interactive Developer") {
+      // The Three.js logo is a single-colour mesh: white reads well on dark, slate on light
+      const color = theme === "dark" ? "white" : "#334155";
       scene.scene.traverse((child) => {
         if (child.isMesh) {
           if (child.name === "Object_5") {
-            child.material = new THREE.MeshStandardMaterial({ color: "white" });
+            child.material = new THREE.MeshStandardMaterial({ color });
           }
         }
       });
     }
-  }, [scene]);
+  }, [scene, model.name, theme]);
 
   return (
     <Canvas>

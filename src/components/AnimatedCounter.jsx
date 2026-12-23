@@ -3,79 +3,69 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/all";
 import { counterItems } from "../constants";
+import { prefersReducedMotion } from "../utils/motion";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const AnimatedCounter = () => {
   const counterRef = useRef(null);
   const countersRef = useRef([]);
+  const reduceMotion = prefersReducedMotion();
 
-  useGSAP(() => {
-    // Set initial states for all counters
-    gsap.set(countersRef.current, {
-      opacity: 0,
-      y: 50,
-    });
+  useGSAP(
+    () => {
+      if (reduceMotion) return;
 
-    // Create timeline with ScrollTrigger
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: "#counter",
-        start: "top 80%",
-        toggleActions: "play none none none",
-      },
-    });
+      gsap.set(countersRef.current, { opacity: 0, y: 24 });
 
-    // Animate each counter box to fade in and slide up
-    countersRef.current.forEach((counter, index) => {
-      const numberElement = counter.querySelector(".counter-number");
-      const item = counterItems[index];
-
-      // Set initial value to 0
-      gsap.set(numberElement, { innerText: "0" });
-
-      // Add box animation to timeline
-      tl.to(counter, {
-        opacity: 1,
-        y: 0,
-        duration: 0.6,
-        ease: "power2.out",
-      }, index * 0.15); // Stagger effect
-
-      // Animate the counter number
-      tl.to(numberElement, {
-        innerText: item.value,
-        duration: 2.5,
-        ease: "power2.out",
-        snap: { innerText: 1 },
-        onUpdate: function() {
-          const currentValue = Math.round(this.targets()[0].innerText);
-          numberElement.textContent = currentValue + item.suffix;
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: "#counter",
+          start: "top 85%",
+          toggleActions: "play none none none",
         },
-        onComplete: () => {
-          numberElement.textContent = `${item.value}${item.suffix}`;
-        },
-      }, index * 0.15); // Start with box animation
-    });
-  }, { scope: counterRef });
+      });
+
+      countersRef.current.forEach((counter, index) => {
+        const numberElement = counter.querySelector(".counter-number");
+        const item = counterItems[index];
+        const state = { value: 0 };
+
+        tl.to(counter, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, index * 0.12);
+        tl.to(
+          state,
+          {
+            value: item.value,
+            duration: 2,
+            ease: "power2.out",
+            onUpdate: () => {
+              numberElement.textContent = `${Math.round(state.value)}${item.suffix}`;
+            },
+          },
+          index * 0.12
+        );
+      });
+    },
+    { scope: counterRef }
+  );
 
   return (
-    <div id="counter" ref={counterRef} className="padding-x-lg xl:mt-0 mt-32">
-      <div className="mx-auto grid-4-cols">
+    <div id="counter" ref={counterRef}>
+      <dl className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {counterItems.map((item, index) => (
           <div
-            key={index}
+            key={item.label}
             ref={(el) => el && (countersRef.current[index] = el)}
-            className="bg-zinc-900 rounded-lg p-10 flex flex-col justify-center"
+            className="surface-card flex flex-col-reverse justify-center p-5 md:p-7"
           >
-            {/* Sirf yahan text-white-50 ki jagah gradient classes lagayi hain */}
-            <div className="counter-number text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-500 text-5xl font-bold mb-2">
-              0{item.suffix}
-            </div>
-            <div className="text-white-50 text-lg">{item.label}</div>
+            <dt className="mt-1 text-sm text-muted md:text-base">{item.label}</dt>
+            <dd className="counter-number font-display text-3xl font-extrabold tracking-tight text-heading md:text-4xl">
+              {reduceMotion ? item.value : 0}
+              {item.suffix}
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
     </div>
   );
 };

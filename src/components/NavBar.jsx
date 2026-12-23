@@ -1,120 +1,166 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { navLinks } from "../constants";
+import ThemeToggle from "./ThemeToggle";
+
+const sectionIds = navLinks.map(({ link }) => link.replace("#", ""));
 
 const NavBar = () => {
   const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [isOpen, setIsOpen] = useState(false); // Mobile menu open/close state
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeId, setActiveId] = useState("");
+  const progressRef = useRef(null);
 
+  // Frosted-glass state + scroll progress (progress is written straight to the DOM to avoid re-renders)
   useEffect(() => {
     const handleScroll = () => {
-      // Background and padding logic
-      const isScrolled = window.scrollY > 10;
-      setScrolled(isScrolled);
-
-      // Scroll Progress Logic
-      const totalScroll = document.documentElement.scrollTop;
-      const windowHeight = 
-        document.documentElement.scrollHeight - 
-        document.documentElement.clientHeight;
-        
-      const progress = (totalScroll / windowHeight) * 100;
-      setScrollProgress(progress);
+      const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+      setScrolled(scrollTop > 10);
+      const max = scrollHeight - clientHeight;
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${max > 0 ? scrollTop / max : 0})`;
+      }
     };
-
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Highlight the nav link of the section currently in view
+  useEffect(() => {
+    const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!sections.length || !("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActiveId(entry.target.id);
+        });
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    sections.forEach((section) => observer.observe(section));
+
+    // Clear the highlight when scrolled back up to the hero
+    const hero = document.getElementById("hero");
+    const heroObserver = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && setActiveId(""),
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    if (hero) heroObserver.observe(hero);
+
+    return () => {
+      observer.disconnect();
+      heroObserver.disconnect();
+    };
+  }, []);
+
+  // Close the mobile menu with Escape or when resizing up to desktop
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => e.key === "Escape" && setIsOpen(false);
+    const onResize = () => window.innerWidth >= 1024 && setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [isOpen]);
+
+  const linkIsActive = (link) => activeId === link.replace("#", "");
+
   return (
-    <header 
-      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
-        scrolled || isOpen 
-          ? "py-4 bg-black shadow-lg" 
-          : "py-6 bg-transparent"
-      }`}
-    >
-      <div className="max-w-6xl mx-auto px-6 md:px-12 flex justify-between items-center w-full relative z-10">
-        
+    <header className={`site-header ${scrolled || isOpen ? "is-scrolled" : ""} ${isOpen ? "menu-open" : ""}`}>
+      <div className="container-page flex h-16 md:h-[4.5rem] items-center justify-between gap-4">
         {/* Logo */}
-        <a href="#hero" className="text-2xl font-extrabold tracking-tighter text-white">
-          M Ibrahim<span className="text-purple-500">.dev</span>
+        <a href="#hero" className="logo" aria-label="M Ibrahim.dev — back to top">
+          M Ibrahim<span className="text-accent">.dev</span>
         </a>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex gap-8 items-center">
-          {navLinks.map(({ link, name }) => (
-            <a 
-              key={name} 
-              href={link} 
-              className="text-sm font-medium text-gray-300 hover:text-white transition-colors relative group"
-            >
-              {name}
-              {/* Hover Animated Underline Effect */}
-              <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-gradient-to-r from-purple-500 to-fuchsia-500 transition-all duration-300 group-hover:w-full rounded-full"></span>
-            </a>
-          ))}
+        {/* Desktop navigation */}
+        <nav aria-label="Primary" className="hidden lg:block">
+          <ul className="flex items-center gap-1">
+            {navLinks.map(({ link, name }) => (
+              <li key={name}>
+                <a
+                  href={link}
+                  className="nav-link"
+                  aria-current={linkIsActive(link) ? "true" : undefined}
+                >
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
         </nav>
 
-        {/* Desktop Contact Button */}
-        <a 
-          href="#contact" 
-          className="hidden md:flex items-center justify-center px-6 py-2 rounded-full border border-purple-500 text-purple-300 text-sm font-bold tracking-wide hover:bg-purple-600 hover:text-white transition-all duration-300 shadow-[0_0_10px_rgba(168,85,247,0.2)] hover:shadow-[0_0_15px_rgba(168,85,247,0.5)] uppercase"
-        >
-          Contact Me
-        </a>
+        {/* Desktop actions */}
+        <div className="hidden lg:flex items-center gap-3">
+          <ThemeToggle />
+          <a href="#contact" className="btn btn-primary btn-sm">
+            Contact Me
+          </a>
+        </div>
 
-        {/* Mobile Hamburger (3 lines) / Cross Button */}
+        {/* Mobile menu button */}
         <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden text-gray-300 hover:text-white focus:outline-none p-2"
-          aria-label="Toggle menu"
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          className="icon-btn lg:hidden"
+          aria-label={isOpen ? "Close menu" : "Open menu"}
+          aria-expanded={isOpen}
+          aria-controls="mobile-menu"
         >
-          {isOpen ? (
-            /* Close Cross Icon */
-            <svg className="w-7 h-7 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          ) : (
-            /* Hamburger 3 Lines Icon */
-            <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          )}
+          {isOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>
       </div>
 
-      {/* Mobile Menu Dropdown Drawer */}
-      {isOpen && (
-        <div className="md:hidden bg-black/95 backdrop-blur-xl border-b border-purple-500/20 px-6 pt-4 pb-8 flex flex-col gap-6 shadow-2xl transition-all">
-          <nav className="flex flex-col gap-4">
-            {navLinks.map(({ link, name }) => (
-              <a
-                key={name}
-                href={link}
-                onClick={() => setIsOpen(false)} // Menu link click karne par automatic close hoga
-                className="text-lg font-medium text-gray-200 hover:text-purple-400 transition-colors py-2 border-b border-white/5"
-              >
-                {name}
-              </a>
-            ))}
+      {/* Mobile menu panel */}
+      <div
+        id="mobile-menu"
+        hidden={!isOpen}
+        className="lg:hidden border-t border-line max-h-[calc(100dvh-4rem)] overflow-y-auto"
+      >
+        <div className="container-page pt-2 pb-6">
+          <nav aria-label="Mobile">
+            <ul>
+              {navLinks.map(({ link, name }) => (
+                <li key={name}>
+                  <a
+                    href={link}
+                    onClick={() => setIsOpen(false)}
+                    className="mobile-link"
+                    aria-current={linkIsActive(link) ? "true" : undefined}
+                  >
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
 
-          {/* Mobile Contact Button */}
+          <div className="mt-5">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Theme</p>
+            <ThemeToggle showLabels />
+          </div>
+
           <a
             href="#contact"
             onClick={() => setIsOpen(false)}
-            className="w-full text-center py-3 rounded-full bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold tracking-wide uppercase shadow-[0_0_15px_rgba(168,85,247,0.4)]"
+            className="btn btn-primary mt-5 w-full"
           >
             Contact Me
           </a>
         </div>
-      )}
+      </div>
 
-      {/* Modern Scroll Progress Indicator Line */}
-      <div 
-        className="absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-purple-600 via-fuchsia-500 to-violet-400 shadow-[0_0_8px_rgba(217,70,239,0.8)] z-0"
-        style={{ width: `${scrollProgress}%` }}
+      {/* Scroll progress indicator */}
+      <div
+        ref={progressRef}
+        aria-hidden="true"
+        className="absolute bottom-[-1px] left-0 h-[2px] w-full origin-left bg-accent/80"
+        style={{ transform: "scaleX(0)" }}
       />
     </header>
   );
